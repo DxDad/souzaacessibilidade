@@ -66,12 +66,12 @@
     if (decreaseButton) {
       decreaseButton.removeAttribute('disabled');
       decreaseButton.setAttribute('aria-disabled', String(atMinimum));
-   }
+    }
 
-   if (increaseButton) {
+    if (increaseButton) {
       increaseButton.removeAttribute('disabled');
       increaseButton.setAttribute('aria-disabled', String(atMaximum));
-   }
+    }
 
     if (announce) {
       if (atMinimum) announceTextSize('Fonte mínima.');
