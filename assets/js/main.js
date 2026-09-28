@@ -3,55 +3,74 @@
   const themeButton = document.querySelector('[data-theme-toggle]');
   const decreaseButton = document.querySelector('[data-font-decrease]');
   const increaseButton = document.querySelector('[data-font-increase]');
-  const textSizeStatus = document.getElementById('text-size-status');
+  const decreaseButtonText = decreaseButton?.querySelector('.sr-only');
+  const increaseButtonText = increaseButton?.querySelector('.sr-only');
+  const preferenceStatus = document.getElementById('text-size-status');
   const themeMeta = document.getElementById('theme-color-meta');
   const skipLink = document.querySelector('.skip-link');
   const textSizes = [14, 16, 18, 20, 22];
 
-  const themeStatus = document.createElement('span');
-  themeStatus.className = 'sr-only';
-  themeStatus.setAttribute('role', 'status');
-  themeStatus.setAttribute('aria-live', 'polite');
-  themeStatus.setAttribute('aria-atomic', 'true');
-  document.body.append(themeStatus);
-
   const storage = {
     get(key) {
-      try { return localStorage.getItem(key); } catch { return null; }
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
     },
+
     set(key, value) {
-      try { localStorage.setItem(key, value); } catch { /* Preferência válida apenas nesta página. */ }
+      try {
+        localStorage.setItem(key, value);
+      } catch {
+        /* Preferência válida apenas nesta página. */
+      }
     }
   };
+
+  function announcePreference(message) {
+    if (!preferenceStatus) return;
+
+    preferenceStatus.textContent = '';
+
+    requestAnimationFrame(() => {
+      preferenceStatus.textContent = message;
+    });
+  }
 
   function applyTheme(theme, persist = true, announce = false) {
     const normalized = theme === 'light' ? 'light' : 'dark';
     root.dataset.theme = normalized;
 
     if (themeButton) {
-      const buttonLabel = normalized === 'dark' ? 'Modo claro' : 'Modo escuro';
+      const buttonLabel =
+        normalized === 'dark'
+          ? 'Ativar modo claro'
+          : 'Ativar modo escuro';
+
       if (themeButton.textContent.trim() !== buttonLabel) {
         themeButton.textContent = buttonLabel;
       }
     }
 
     if (themeMeta) {
-      themeMeta.setAttribute('content', normalized === 'dark' ? '#171b18' : '#f4efe5');
+      themeMeta.setAttribute(
+        'content',
+        normalized === 'dark' ? '#171b18' : '#f4efe5'
+      );
     }
 
-    if (persist) storage.set('souza_theme', normalized);
+    if (persist) {
+      storage.set('souza_theme', normalized);
+    }
 
     if (announce) {
-      themeStatus.textContent = normalized === 'dark' ? 'Modo escuro ativado.' : 'Modo claro ativado.';
+      announcePreference(
+        normalized === 'dark'
+          ? 'Modo escuro ativado. O botão agora ativa o modo claro.'
+          : 'Modo claro ativado. O botão agora ativa o modo escuro.'
+      );
     }
-  }
-
-  function announceTextSize(message) {
-    if (!textSizeStatus) return;
-    textSizeStatus.textContent = '';
-    requestAnimationFrame(() => {
-      textSizeStatus.textContent = message;
-    });
   }
 
   function applyTextSize(size, announce = false) {
@@ -68,33 +87,66 @@
       decreaseButton.setAttribute('aria-disabled', String(atMinimum));
     }
 
+    if (decreaseButtonText) {
+      decreaseButtonText.textContent = atMinimum
+        ? ' Diminuir tamanho do texto. Fonte mínima.'
+        : ' Diminuir tamanho do texto';
+    }
+
     if (increaseButton) {
       increaseButton.removeAttribute('disabled');
       increaseButton.setAttribute('aria-disabled', String(atMaximum));
     }
 
+    if (increaseButtonText) {
+      increaseButtonText.textContent = atMaximum
+        ? ' Aumentar tamanho do texto. Fonte máxima.'
+        : ' Aumentar tamanho do texto';
+    }
+
     if (announce) {
-      if (atMinimum) announceTextSize('Fonte mínima.');
-      else if (atMaximum) announceTextSize('Fonte máxima.');
-      else announceTextSize(`Tamanho da fonte: ${normalized} pixels.`);
+      if (atMinimum) {
+        announcePreference(
+          'Fonte mínima. Não é possível diminuir mais o tamanho do texto.'
+        );
+      } else if (atMaximum) {
+        announcePreference(
+          'Fonte máxima. Não é possível aumentar mais o tamanho do texto.'
+        );
+      } else {
+        announcePreference(`Tamanho da fonte: ${normalized} pixels.`);
+      }
     }
   }
 
   applyTheme(root.dataset.theme, false);
-  applyTextSize(Number(root.dataset.textSize || storage.get('souza_text_size') || 16));
+
+  applyTextSize(
+    Number(
+      root.dataset.textSize ||
+      storage.get('souza_text_size') ||
+      16
+    )
+  );
 
   themeButton?.addEventListener('click', () => {
-    const nextTheme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    const nextTheme =
+      root.dataset.theme === 'dark' ? 'light' : 'dark';
+
     applyTheme(nextTheme, true, true);
   });
 
   decreaseButton?.addEventListener('click', () => {
     const current = Number(root.dataset.textSize || 16);
     const currentIndex = textSizes.indexOf(current);
+
     if (currentIndex <= 0) {
-      announceTextSize('Fonte mínima.');
+      announcePreference(
+        'Fonte mínima. Não é possível diminuir mais o tamanho do texto.'
+      );
       return;
     }
+
     const index = currentIndex - 1;
     applyTextSize(textSizes[index], true);
   });
@@ -102,10 +154,14 @@
   increaseButton?.addEventListener('click', () => {
     const current = Number(root.dataset.textSize || 16);
     const currentIndex = textSizes.indexOf(current);
+
     if (currentIndex >= textSizes.length - 1) {
-      announceTextSize('Fonte máxima.');
+      announcePreference(
+        'Fonte máxima. Não é possível aumentar mais o tamanho do texto.'
+      );
       return;
     }
+
     const index = currentIndex + 1;
     applyTextSize(textSizes[index], true);
   });
